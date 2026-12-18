@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบันทึกการทำงานเร่งล่าง</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Kodchasan -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        body {
+            font-family: 'Kodchasan', sans-serif;
+            background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 50%, #fef3c7 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        /* Gentle hover effects */
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            transition: transform 0.3s ease;
+        }
+        
+        .hover-scale:hover {
+            transform: scale(1.02);
+            transition: transform 0.3s ease;
+        }
+
+        /* Card styling */
+        .main-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            box-shadow: none;
+        }
+
+        /* Button styles with gradients */
+        .btn-start {
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        
+        .btn-start:hover {
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.3);
+        }
+        
+        .btn-stop:hover {
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-history {
+            background: linear-gradient(135deg, #6b7280, #9ca3af);
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(107, 114, 128, 0.3);
+        }
+        
+        .btn-history:hover {
+            box-shadow: 0 6px 20px rgba(107, 114, 128, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary {
+            background: #f59e0b;
+            color: white;
+            transition: background-color 0.2s ease;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            background: #d97706;
+        }
+        
+        .btn-primary:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        /* Form inputs */
+        .input-clean {
+            background: white;
+            border: 1px solid #d1d5db;
+            transition: border-color 0.2s ease;
+        }
+        
+        .input-clean:focus {
+            outline: none;
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Clean scrollbar */
+        ::-webkit-scrollbar { 
+            width: 6px; 
+        }
+        ::-webkit-scrollbar-track { 
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb { 
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover { 
+            background: #94a3b8;
+        }
+        
+        /* Loading spinner */
+        .loading-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* History item hover */
+        .history-item:hover {
+            transform: translateX(4px);
+            transition: transform 0.2s ease;
+        }
+
+        /* QR Scanner styling */
+        #qr-reader {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        /* Details container */
+        .details-container {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+        }
+
+        /* Form sections */
+        .form-section {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #f1f5f9;
+        }
+
+        /* Logo icon */
+        .logo-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.3);
+        }
+
+        .copyright-text {
+            color: #94a3b8;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 32px;
+        }
+    </style>
+</head>
+<body class="text-slate-700">
+
+    <!-- Main Container -->
+    <div class="min-h-screen flex flex-col">
+       
+        <!-- App Card -->
+        <div class="main-card flex-1 p-6 text-center">
+            
+            <!-- Logo and Header -->
+            <div class="logo-icon">
+                <svg class="w-10 h-10 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                </svg>
+            </div>
+
+            <h1 id="header-title" class="text-2xl font-bold text-amber-600 mb-2">ระบบบันทึกการทำงานเร่งล่าง</h1>
+            <p class="text-slate-500 mb-12">เลือกรายการที่ต้องการเพื่อดำเนินการต่อ</p>
+
+            <!-- Main Menu View -->
+            <div id="main-menu" class="space-y-6">
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- เริ่มผลิต -->
+                    <div id="start-btn" class="btn-start p-8 rounded-2xl cursor-pointer hover-lift">
+                        <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-white font-semibold text-lg mb-2">เริ่มผลิต</h3>
+                        <p class="text-white/80 text-sm">บันทึกข้อมูลเมื่อเริ่มกระบวนการผลิต</p>
+                    </div>
+
+                    <!-- หยุดผลิต -->
+                    <div id="stop-btn" class="btn-stop p-8 rounded-2xl cursor-pointer hover-lift">
+                        <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8 text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M5.25 3A2.25 2.25 0 003 5.25v9.5A2.25 2.25 0 005.25 17h9.5A2.25 2.25 0 0017 14.75v-9.5A2.25 2.25 0 0014.75 3h-9.5z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-white font-semibold text-lg mb-2">หยุดผลิต</h3>
+                        <p class="text-white/80 text-sm">บันทึกข้อมูลเมื่อสิ้นสุดการผลิต</p>
+                    </div>
+                </div>
+
+                <!-- แก้ไขข้อมูล -->
+                <div id="history-btn" class="btn-history p-6 rounded-2xl cursor-pointer hover-lift">
+                    <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-white font-semibold text-lg mb-2">แก้ไขข้อมูล</h3>
+                    <p class="text-white/80 text-sm">แก้ไขรายการที่บันทึกแล้ว</p>
+                </div>
+            </div>
+
+            <!-- History View -->
+            <div id="history-view" class="hidden text-left">
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold text-slate-700 text-center mb-6">ประวัติการบันทึกล่าสุด</h2>
+                    <div id="history-list-container" class="space-y-3 max-h-96 overflow-y-auto">
+                        <p class="text-center text-slate-500 p-8">กำลังโหลดประวัติ...</p>
+                    </div>
+                </div>
+                <button id="back-to-menu-from-history" class="w-full btn-secondary font-medium p-3 rounded-lg">กลับหน้าหลัก</button>
+            </div>
+
+            <!-- Start Production View -->
+            <div id="start-production-view" class="hidden text-left">
+                <input type="hidden" id="start-edit-row" value="">
+                <div class="space-y-6">
+                    <h2 id="start-form-title" class="text-xl font-semibold text-slate-700 text-center mb-4">บันทึกการเริ่มผลิต</h2>
+                    
+                    <div class="form-section p-4 rounded-lg space-y-4">
+                        <h3 class="font-medium text-slate-600 mb-1">ข้อมูลสแกน</h3>
+                        <p class="text-xs text-slate-500 -mt-2">สแกนไม่ได้? พิมพ์รหัสลงในช่องได้เลย (ใบสั่งผลิตกด Enter เพื่อค้นหา)</p>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">เครื่องจักร</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="start-machine-id" class="input-clean flex-grow p-3 rounded-lg" placeholder="สแกน หรือพิมพ์รหัสเครื่องจักร" autocomplete="off">
+                                <button id="start-scan-machine-btn" class="btn-primary flex-shrink-0 p-3 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H5v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V4h1a1 1 0 110 2h-1v1a1 1 0 11-2 0V6a1.5 1.5 0 00-3 0v1.5a1.5 1.5 0 00-3 0V6a1.5 1.5 0 00-3 0v1.5a1 1 0 01-2 0V6H4a1 1 0 01-1-1z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                         <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">ใบสั่งผลิต</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="start-order-id" class="input-clean flex-grow p-3 rounded-lg" placeholder="สแกน หรือพิมพ์เลขใบสั่งผลิต" autocomplete="off" enterkeyhint="search">
+                                <button id="start-scan-order-btn" class="btn-primary flex-shrink-0 p-3 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H5v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V4h1a1 1 0 110 2h-1v1a1 1 0 11-2 0V6a1.5 1.5 0 00-3 0v1.5a1.5 1.5 0 00-3 0V6a1.5 1.5 0 00-3 0v1.5a1 1 0 01-2 0V6H4a1 1 0 01-1-1z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="start-details-container" class="hidden details-container p-4 rounded-lg space-y-3">
+                        <h3 class="font-medium text-slate-700 mb-3">รายละเอียดใบสั่งผลิต</h3>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                            <p><strong>ขนาดเส้น:</strong> <span id="start-detail-size" class="text-slate-600"></span></p>
+                            <p><strong>เกรด:</strong> <span id="start-detail-grade" class="text-slate-600"></span></p>
+                            <p><strong>ชนิดรัง:</strong> <span id="start-detail-cocoon" class="text-slate-600"></span></p>
+                            <p><strong>สายพันธุ์:</strong> <span id="start-detail-breed" class="text-slate-600"></span></p>
+                            <p><strong>เวลาเปลี่ยนอัก:</strong> <span id="start-detail-spool-time" class="text-slate-600"></span></p>
+                            <p><strong>จำนวนรอบ:</strong> <span id="start-detail-rounds" class="text-slate-600"></span></p>
+                            <p><strong>จำนวนอัก:</strong> <span id="start-detail-spools" class="text-slate-600"></span></p>
+                            <p class="col-span-2"><strong>รายละเอียด:</strong> <span id="start-detail-info" class="text-slate-600"></span></p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="start-remarks" class="block text-sm font-medium text-slate-700 mb-2">หมายเหตุ</label>
+                        <textarea id="start-remarks" rows="3" class="input-clean w-full p-3 rounded-lg" placeholder="เพิ่มหมายเหตุ (ถ้ามี)"></textarea>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex gap-3">
+                    <button id="back-to-menu-from-start" class="w-1/2 btn-secondary font-medium p-3 rounded-lg">กลับ</button>
+                    <button id="save-start-btn" class="w-1/2 bg-green-600 text-white font-medium p-3 rounded-lg hover:bg-green-700 transition disabled:bg-slate-400 disabled:cursor-not-allowed" disabled>บันทึก</button>
+                </div>
+            </div>
+
+            <!-- Stop Production View -->
+            <div id="stop-production-view" class="hidden text-left">
+                 <input type="hidden" id="stop-edit-row" value="">
+                 <div class="space-y-6">
+                    <h2 id="stop-form-title" class="text-xl font-semibold text-slate-700 text-center mb-4">บันทึกการหยุดผลิต</h2>
+                    
+                    <div class="form-section p-4 rounded-lg space-y-4">
+                        <h3 class="font-medium text-slate-600 mb-1">ข้อมูลสแกน</h3>
+                        <p class="text-xs text-slate-500 -mt-2">สแกนไม่ได้? พิมพ์รหัสลงในช่องได้เลย (ใบสั่งผลิตกด Enter เพื่อค้นหา)</p>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">เครื่องจักร</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="stop-machine-id" class="input-clean flex-grow p-3 rounded-lg" placeholder="สแกน หรือพิมพ์รหัสเครื่องจักร" autocomplete="off">
+                                <button id="stop-scan-machine-btn" class="btn-primary bg-red-600 hover:bg-red-700 flex-shrink-0 p-3 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H5v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V4h1a1 1 0 110 2h-1v1a1 1 0 11-2 0V6a1.5 1.5 0 00-3 0v1.5a1.5 1.5 0 00-3 0V6a1.5 1.5 0 00-3 0v1.5a1 1 0 01-2 0V6H4a1 1 0 01-1-1z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                         <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">ใบสั่งผลิต</label>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="stop-order-id" class="input-clean flex-grow p-3 rounded-lg" placeholder="สแกน หรือพิมพ์เลขใบสั่งผลิต" autocomplete="off" enterkeyhint="search">
+                                <button id="stop-scan-order-btn" class="btn-primary bg-red-600 hover:bg-red-700 flex-shrink-0 p-3 rounded-lg">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h4a1 1 0 010 2H5v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V5a1 1 0 012 0v1.5a1.5 1.5 0 003 0V4h1a1 1 0 110 2h-1v1a1 1 0 11-2 0V6a1.5 1.5 0 00-3 0v1.5a1.5 1.5 0 00-3 0V6a1.5 1.5 0 00-3 0v1.5a1 1 0 01-2 0V6H4a1 1 0 01-1-1z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="stop-details-container" class="hidden details-container p-4 rounded-lg space-y-3">
+                        <h3 class="font-medium text-slate-700 mb-3">รายละเอียดใบสั่งผลิต</h3>
+                        <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                           <p><strong>ขนาดเส้น:</strong> <span id="stop-detail-size" class="text-slate-600"></span></p>
+                            <p><strong>เกรด:</strong> <span id="stop-detail-grade" class="text-slate-600"></span></p>
+                            <p><strong>ชนิดรัง:</strong> <span id="stop-detail-cocoon" class="text-slate-600"></span></p>
+                            <p><strong>สายพันธุ์:</strong> <span id="stop-detail-breed" class="text-slate-600"></span></p>
+                            <p><strong>เวลาเปลี่ยนอัก:</strong> <span id="stop-detail-spool-time" class="text-slate-600"></span></p>
+                            <p><strong>จำนวนรอบ:</strong> <span id="stop-detail-rounds" class="text-slate-600"></span></p>
+                            <p><strong>จำนวนอัก:</strong> <span id="stop-detail-spools" class="text-slate-600"></span></p>
+                            <p class="col-span-2"><strong>รายละเอียด:</strong> <span id="stop-detail-info" class="text-slate-600"></span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section p-4 rounded-lg space-y-4">
+                        <h3 class="font-medium text-slate-600 mb-3">ข้อมูลผลผลิต</h3>
+                        <div>
+                            <label for="employee-connector" class="block text-sm font-medium text-slate-700 mb-2">พนักงานต่อไหม</label>
+                            <select id="employee-connector" class="input-clean w-full p-3 rounded-lg">
+                               <option>กำลังโหลด...</option>
+                            </select>
+                        </div>
+                         <div>
+                            <label for="employee-lifter" class="block text-sm font-medium text-slate-700 mb-2">พนักงานยกระวิง</label>
+                            <select id="employee-lifter" class="input-clean w-full p-3 rounded-lg">
+                               <option>กำลังโหลด...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="skein-quantity" class="block text-sm font-medium text-slate-700 mb-2">จำนวนไจ</label>
+                            <input type="number" id="skein-quantity" class="input-clean w-full p-3 rounded-lg" placeholder="กรอกจำนวน">
+                        </div>
+                        <div>
+                            <label for="stop-remarks" class="block text-sm font-medium text-slate-700 mb-2">หมายเหตุ</label>
+                            <textarea id="stop-remarks" rows="3" class="input-clean w-full p-3 rounded-lg" placeholder="เพิ่มหมายเหตุ (ถ้ามี)"></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex gap-3">
+                    <button id="back-to-menu-from-stop" class="w-1/2 btn-secondary font-medium p-3 rounded-lg">กลับ</button>
+                    <button id="save-stop-btn" class="w-1/2 bg-green-600 text-white font-medium p-3 rounded-lg hover:bg-green-700 transition disabled:bg-slate-400 disabled:cursor-not-allowed" disabled>บันทึก</button>
+                </div>
+            </div>
+
+            <!-- Copyright -->
+            <div class="copyright-text">
+                © 2025 Reeling System. All rights reserved.
+            </div>
+        </div>
+    </div>
+    
+    <!-- QR Scanner Modal -->
+    <div id="qr-scanner-modal" class="fixed inset-0 modal-overlay flex-col items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md">
+            <h3 id="scanner-title" class="text-lg font-semibold text-center mb-4 text-slate-700">กำลังสแกน...</h3>
+            <div id="qr-reader" class="w-full"></div>
+            <button id="close-scanner-btn" class="w-full mt-4 bg-red-500 text-white font-medium p-3 rounded-lg hover:bg-red-600 transition">ปิด</button>
+        </div>
+    </div>
+
+    <!-- Loading Modal -->
+    <div id="loading-modal" class="fixed inset-0 modal-overlay flex items-center justify-center hidden z-50">
+        <div class="bg-white p-8 rounded-2xl shadow-xl text-center flex flex-col items-center">
+            <svg class="loading-spin h-10 w-10 text-amber-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-lg font-medium text-slate-700">กำลังประมวลผล...</p>
+        </div>
+    </div>
+    
+    <!-- Message Modal -->
+    <div id="message-modal" class="fixed inset-0 modal-overlay flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm w-full">
+             <div id="message-icon" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4">
+                <!-- Icon will be inserted here by JS -->
+            </div>
+            <h3 id="message-title" class="text-xl font-semibold mb-2"></h3>
+            <p id="message-text" class="text-slate-600 mb-6"></p>
+            <button id="close-message-btn" class="btn-primary font-medium py-3 px-6 rounded-lg w-full">ตกลง</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        // ใส่ URL ของ Google Apps Script Web App (Deploy > Web app > URL ที่ลงท้ายด้วย /exec)
+        const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwYyIwU1VKJ2JSozHwOVyou-TI_CdQKOwLwjsYUrKwwW5DWJt6IgJrcNkXLWVlCRWjh/exec";
+
+        // --- DOM ELEMENTS ---
+        const mainMenu = document.getElementById('main-menu');
+        const startProductionView = document.getElementById('start-production-view');
+        const stopProductionView = document.getElementById('stop-production-view');
+        const historyView = document.getElementById('history-view');
+        const loadingModal = document.getElementById('loading-modal');
+        const messageModal = document.getElementById('message-modal');
+        const qrScannerModal = document.getElementById('qr-scanner-modal');
+        
+        // --- STATE MANAGEMENT ---
+        let currentView = 'menu';
+        let currentScanTarget = null;
+        let html5QrCode;
+        let productionData = { start: {}, stop: {} };
+        let currentEditRow = null;
+        let historyCache = [];
+
+        // --- HELPER FUNCTIONS ---
+        const showView = (viewId) => {
+            mainMenu.classList.add('hidden');
+            startProductionView.classList.add('hidden');
+            stopProductionView.classList.add('hidden');
+            historyView.classList.add('hidden');
+            document.getElementById(viewId).classList.remove('hidden');
+            currentView = viewId;
+        };
+
+        const showLoading = (show) => {
+            loadingModal.classList.toggle('hidden', !show);
+            loadingModal.classList.toggle('flex', show);
+        };
+        
+        const showMessage = (title, text, isSuccess = true) => {
+            const titleEl = document.getElementById('message-title');
+            const textEl = document.getElementById('message-text');
+            const iconContainer = document.getElementById('message-icon');
+            
+            titleEl.textContent = title;
+            textEl.textContent = text;
+            
+            if (isSuccess) {
+                iconContainer.innerHTML = `<svg class="h-8 w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
+                iconContainer.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 bg-green-500";
+                titleEl.className = "text-xl font-semibold mb-2 text-green-700";
+            } else {
+                 iconContainer.innerHTML = `<svg class="h-8 w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`;
+                 iconContainer.className = "w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 bg-red-500";
+                 titleEl.className = "text-xl font-semibold mb-2 text-red-700";
+            }
+            
+            messageModal.classList.remove('hidden');
+            messageModal.classList.add('flex');
+        };
+
+        const startScanner = (targetId, title) => {
+            currentScanTarget = targetId;
+            document.getElementById('scanner-title').textContent = title;
+            qrScannerModal.classList.remove('hidden');
+            qrScannerModal.classList.add('flex');
+            
+            html5QrCode = new Html5Qrcode("qr-reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess)
+                .catch(err => {
+                    console.error("Unable to start scanning.", err);
+                    stopScanner();
+                    showMessage('ข้อผิดพลาด', 'ไม่สามารถเข้าถึงกล้องได้ กรุณาพิมพ์รหัสลงในช่องแทน', false);
+                });
+        };
+
+        const stopScanner = () => {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().then(() => {}).catch(err => console.error("Error stopping scanner.", err));
+            }
+            qrScannerModal.classList.add('hidden');
+            qrScannerModal.classList.remove('flex');
+        };
+
+        const onScanSuccess = (decodedText, decodedResult) => {
+            document.getElementById(currentScanTarget).value = decodedText;
+            stopScanner();
+            
+            if (currentScanTarget.includes('order-id')) {
+                const orderId = decodedText.startsWith("'") ? decodedText.substring(1) : decodedText;
+                fetchOrderDetails(orderId);
+            }
+            checkFormCompletion();
+        };
+        
+        // --- API CALLS (fetch ไปที่ Google Apps Script Web App) ---
+        const callApi = async (action, data = {}) => {
+            const response = await fetch(GAS_WEBAPP_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action, ...data }),
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+            });
+            if (!response.ok) throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (' + response.status + ')');
+            return response.json();
+        };
+
+        const fetchOrderDetails = async (orderId) => {
+            showLoading(true);
+            const viewPrefix = currentView.includes('start') ? 'start' : 'stop';
+            try {
+                const result = await callApi('getOrderDetails', { orderId });
+                if (result.success) {
+                    populateDetails(result.data, viewPrefix);
+                    productionData[viewPrefix].details = result.data;
+                } else {
+                    showMessage('ข้อผิดพลาด', result.message || 'ไม่พบข้อมูลใบสั่งผลิต', false);
+                    document.getElementById(`${viewPrefix}-details-container`).classList.add('hidden');
+                }
+            } catch (error) {
+                showMessage('ข้อผิดพลาด', error.message, false);
+                document.getElementById(`${viewPrefix}-details-container`).classList.add('hidden');
+            } finally {
+                showLoading(false);
+                checkFormCompletion();
+            }
+        };
+
+        const fetchEmployees = async () => {
+            const connectorSelect = document.getElementById('employee-connector');
+            const lifterSelect = document.getElementById('employee-lifter');
+            try {
+                const data = await callApi('getEmployeeLists');
+                if (!data.success) throw new Error(data.message || 'Failed to load employee lists');
+
+                connectorSelect.innerHTML = '<option value="">-- เลือกพนักงานต่อไหม --</option>';
+                lifterSelect.innerHTML = '<option value="">-- เลือกพนักงานยกระวิง --</option>';
+
+                data.connectors.forEach(name => {
+                    if (name) connectorSelect.add(new Option(name, name));
+                });
+                data.lifters.forEach(name => {
+                    if (name) lifterSelect.add(new Option(name, name));
+                });
+            } catch (error) {
+                console.error("Error fetching employees:", error);
+                connectorSelect.innerHTML = '<option value="">โหลดไม่สำเร็จ</option>';
+                lifterSelect.innerHTML = '<option value="">โหลดไม่สำเร็จ</option>';
+            }
+        };
+
+        const fetchHistory = async () => {
+            showLoading(true);
+            try {
+                const result = await callApi('getRecentRecords');
+                if (result.success) {
+                    historyCache = result.data;
+                    renderHistoryList(historyCache);
+                } else {
+                    showMessage('ข้อผิดพลาด', result.message || 'ไม่สามารถโหลดประวัติได้', false);
+                    document.getElementById('history-list-container').innerHTML = `<p class="text-center text-slate-500 p-8">ไม่สามารถโหลดประวัติได้</p>`;
+                }
+            } catch (error) {
+                showMessage('ข้อผิดพลาด', error.message, false);
+                document.getElementById('history-list-container').innerHTML = `<p class="text-center text-slate-500 p-8">เกิดข้อผิดพลาดในการโหลด</p>`;
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        const saveData = async (type) => {
+            showLoading(true);
+            let payload = {};
+            const isEditing = !!currentEditRow;
+
+            if (type === 'start') {
+                payload.action = isEditing ? 'updateStartData' : 'saveStartData';
+                payload.rowNumber = currentEditRow;
+                payload.machineId = document.getElementById('start-machine-id').value;
+                payload.orderId = document.getElementById('start-order-id').value;
+                payload.details = productionData.start.details;
+                payload.remarks = document.getElementById('start-remarks').value;
+            } else { // type === 'stop'
+                payload.action = isEditing ? 'updateStopData' : 'saveStopData';
+                payload.rowNumber = currentEditRow;
+                payload.machineId = document.getElementById('stop-machine-id').value;
+                payload.orderId = document.getElementById('stop-order-id').value;
+                payload.details = productionData.stop.details;
+                payload.connector = document.getElementById('employee-connector').value;
+                payload.lifter = document.getElementById('employee-lifter').value;
+                payload.quantity = document.getElementById('skein-quantity').value;
+                payload.remarks = document.getElementById('stop-remarks').value;
+            }
+
+            // ปิดปุ่มบันทึกระหว่างส่ง กันกดซ้ำแล้วบันทึกซ้ำ
+            const saveBtn = document.getElementById(`save-${type}-btn`);
+            saveBtn.disabled = true;
+
+            try {
+                const result = await callApi(payload.action, payload);
+                if (result.success) {
+                    const message = isEditing ? 'แก้ไขข้อมูลเรียบร้อยแล้ว' : 'บันทึกข้อมูลเรียบร้อยแล้ว';
+                    showMessage('สำเร็จ', message, true);
+                    if (isEditing) {
+                        showView('main-menu');
+                    }
+                    resetForm(type);
+                } else {
+                    showMessage('ข้อผิดพลาด', result.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล', false);
+                }
+            } catch (error) {
+                showMessage('ข้อผิดพลาด', error.message, false);
+            } finally {
+                showLoading(false);
+                checkFormCompletion();
+            }
+        };
+
+        // --- UI LOGIC ---
+        const renderHistoryList = (records) => {
+            const container = document.getElementById('history-list-container');
+            container.innerHTML = '';
+            if (!records || records.length === 0) {
+                container.innerHTML = `<p class="text-center text-slate-500 p-8">ไม่พบประวัติการทำงาน</p>`;
+                return;
+            }
+
+            records.forEach((record, index) => {
+                const isStart = record.values[1] === 'เริ่มผลิต';
+                const bgColor = isStart ? 'bg-amber-50' : 'bg-red-50';
+                const borderColor = isStart ? 'border-amber-200' : 'border-red-200';
+                const item = document.createElement('div');
+                item.className = `history-item bg-white border border-slate-200 p-4 border-l-4 ${borderColor} ${bgColor} rounded-lg cursor-pointer shadow-sm`;
+                item.dataset.row = record.row;
+                
+                const rawOrderId = String(record.values[3] ?? '');
+                const displayOrderId = rawOrderId.startsWith("'") ? rawOrderId.substring(1) : rawOrderId;
+
+                item.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="font-medium text-slate-800">
+                            <span class="text-xs px-2 py-1 rounded font-medium ${isStart ? 'bg-amber-200 text-amber-800' : 'bg-red-200 text-red-800'}">${record.values[1]}</span>
+                            <span class="ml-2">${record.values[2]}</span>
+                        </div>
+                         <div class="flex items-center gap-1 text-xs text-slate-500">
+                            <span>${new Date(record.values[0]).toLocaleString('th-TH', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <svg class="w-3 h-3 text-slate-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" /></svg>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-600 mb-1">ใบสั่งผลิต: <span class="font-medium text-amber-700">${displayOrderId}</span></p>
+                    <p class="text-xs text-slate-500">${new Date(record.values[0]).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                `;
+                container.appendChild(item);
+            });
+        };
+
+        const populateFormForEdit = (rowNumber) => {
+            const recordData = historyCache.find(r => r.row == rowNumber);
+            if (!recordData) return;
+
+            const values = recordData.values;
+            const isStartRecord = values[1] === 'เริ่มผลิต';
+            
+            const rawOrderId = String(values[3] ?? '');
+            const formOrderId = rawOrderId.startsWith("'") ? rawOrderId.substring(1) : rawOrderId;
+            
+            if (isStartRecord) {
+                resetForm('start');
+                currentEditRow = rowNumber;
+                document.getElementById('start-edit-row').value = rowNumber;
+                document.getElementById('start-form-title').textContent = 'แก้ไขการเริ่มผลิต';
+                document.getElementById('save-start-btn').textContent = 'บันทึกการแก้ไข';
+                
+                document.getElementById('start-machine-id').value = values[2];
+                document.getElementById('start-order-id').value = formOrderId;
+                document.getElementById('start-remarks').value = values[15];
+
+                const details = {
+                    size: values[4], grade: values[5], cocoonType: values[6],
+                    breed: values[7], spoolChangeTime: values[8], rounds: values[9],
+                    spools: values[10], info: values[11]
+                };
+                productionData.start.details = details;
+                populateDetails(details, 'start');
+                
+                showView('start-production-view');
+
+            } else {
+                resetForm('stop');
+                currentEditRow = rowNumber;
+                document.getElementById('stop-edit-row').value = rowNumber;
+                document.getElementById('stop-form-title').textContent = 'แก้ไขการหยุดผลิต';
+                document.getElementById('save-stop-btn').textContent = 'บันทึกการแก้ไข';
+
+                document.getElementById('stop-machine-id').value = values[2];
+                document.getElementById('stop-order-id').value = formOrderId;
+                document.getElementById('employee-connector').value = values[12];
+                document.getElementById('employee-lifter').value = values[13];
+                document.getElementById('skein-quantity').value = values[14];
+                document.getElementById('stop-remarks').value = values[15];
+                
+                const details = {
+                    size: values[4], grade: values[5], cocoonType: values[6],
+                    breed: values[7], spoolChangeTime: values[8], rounds: values[9],
+                    spools: values[10], info: values[11]
+                };
+                productionData.stop.details = details;
+                populateDetails(details, 'stop');
+
+                showView('stop-production-view');
+            }
+            checkFormCompletion();
+        };
+
+        const populateDetails = (details, prefix) => {
+            document.getElementById(`${prefix}-detail-size`).textContent = details.size || '-';
+            document.getElementById(`${prefix}-detail-grade`).textContent = details.grade || '-';
+            document.getElementById(`${prefix}-detail-cocoon`).textContent = details.cocoonType || '-';
+            document.getElementById(`${prefix}-detail-breed`).textContent = details.breed || '-';
+            document.getElementById(`${prefix}-detail-spool-time`).textContent = details.spoolChangeTime || '-';
+            document.getElementById(`${prefix}-detail-rounds`).textContent = details.rounds || '-';
+            document.getElementById(`${prefix}-detail-spools`).textContent = details.spools || '-';
+            document.getElementById(`${prefix}-detail-info`).textContent = details.info || '-';
+
+            document.getElementById(`${prefix}-details-container`).classList.remove('hidden');
+        };
+        
+        const checkFormCompletion = () => {
+            const startMachineId = document.getElementById('start-machine-id').value;
+            const startOrderId = document.getElementById('start-order-id').value;
+            document.getElementById('save-start-btn').disabled = !(startMachineId && startOrderId && productionData.start.details);
+
+            const stopMachineId = document.getElementById('stop-machine-id').value;
+            const stopOrderId = document.getElementById('stop-order-id').value;
+            const connector = document.getElementById('employee-connector').value;
+            const lifter = document.getElementById('employee-lifter').value;
+            const quantity = document.getElementById('skein-quantity').value;
+            document.getElementById('save-stop-btn').disabled = !(stopMachineId && stopOrderId && productionData.stop.details && connector && lifter && quantity);
+        };
+        
+        const resetForm = (type) => {
+            currentEditRow = null;
+            if (type === 'start') {
+                document.getElementById('start-edit-row').value = '';
+                document.getElementById('start-form-title').textContent = 'บันทึกการเริ่มผลิต';
+                document.getElementById('save-start-btn').textContent = 'บันทึก';
+                document.getElementById('start-machine-id').value = '';
+                document.getElementById('start-order-id').value = '';
+                document.getElementById('start-remarks').value = '';
+                document.getElementById('start-details-container').classList.add('hidden');
+                productionData.start = {};
+            } else {
+                document.getElementById('stop-edit-row').value = '';
+                document.getElementById('stop-form-title').textContent = 'บันทึกการหยุดผลิต';
+                document.getElementById('save-stop-btn').textContent = 'บันทึก';
+                document.getElementById('stop-machine-id').value = '';
+                document.getElementById('stop-order-id').value = '';
+                document.getElementById('stop-remarks').value = '';
+                document.getElementById('stop-details-container').classList.add('hidden');
+                document.getElementById('employee-connector').selectedIndex = 0;
+                document.getElementById('employee-lifter').selectedIndex = 0;
+                document.getElementById('skein-quantity').value = '';
+                productionData.stop = {};
+            }
+            checkFormCompletion();
+        };
+
+        // --- EVENT LISTENERS ---
+        document.getElementById('start-btn').addEventListener('click', () => {
+            resetForm('start');
+            showView('start-production-view');
+        });
+        document.getElementById('stop-btn').addEventListener('click', () => {
+            resetForm('stop');
+            showView('stop-production-view');
+        });
+        document.getElementById('history-btn').addEventListener('click', () => {
+            fetchHistory();
+            showView('history-view');
+        });
+        
+        ['back-to-menu-from-start', 'back-to-menu-from-stop', 'back-to-menu-from-history'].forEach(id => {
+            document.getElementById(id).addEventListener('click', () => showView('main-menu'));
+        });
+        
+        document.getElementById('close-message-btn').addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+            messageModal.classList.remove('flex');
+        });
+
+        document.getElementById('close-scanner-btn').addEventListener('click', stopScanner);
+
+        document.getElementById('history-list-container').addEventListener('click', (e) => {
+            const item = e.target.closest('.history-item');
+            if (item && item.dataset.row) {
+                populateFormForEdit(item.dataset.row);
+            }
+        });
+        
+        // Scan Buttons
+        document.getElementById('start-scan-machine-btn').addEventListener('click', () => startScanner('start-machine-id', 'สแกน QR เครื่องจักร'));
+        document.getElementById('start-scan-order-btn').addEventListener('click', () => startScanner('start-order-id', 'สแกน QR ใบสั่งผลิต'));
+        document.getElementById('stop-scan-machine-btn').addEventListener('click', () => startScanner('stop-machine-id', 'สแกน QR เครื่องจักร'));
+        document.getElementById('stop-scan-order-btn').addEventListener('click', () => startScanner('stop-order-id', 'สแกน QR ใบสั่งผลิต'));
+        
+        // Manual entry (when QR can't be scanned)
+        ['start-order-id', 'stop-order-id'].forEach(id => {
+            const input = document.getElementById(id);
+            const prefix = id.startsWith('start') ? 'start' : 'stop';
+            input.addEventListener('input', () => {
+                // Typed value changed: old order details no longer apply
+                productionData[prefix].details = null;
+                document.getElementById(`${prefix}-details-container`).classList.add('hidden');
+                checkFormCompletion();
+            });
+            const lookup = () => {
+                let orderId = input.value.trim();
+                if (orderId.startsWith("'")) orderId = orderId.substring(1);
+                input.value = orderId;
+                if (!orderId || productionData[prefix].details) return;
+                fetchOrderDetails(orderId);
+            };
+            input.addEventListener('change', lookup);
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+            });
+        });
+        ['start-machine-id', 'stop-machine-id'].forEach(id => {
+            const input = document.getElementById(id);
+            input.addEventListener('change', () => { input.value = input.value.trim(); checkFormCompletion(); });
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+            });
+        });
+
+        // Save Buttons
+        document.getElementById('save-start-btn').addEventListener('click', () => saveData('start'));
+        document.getElementById('save-stop-btn').addEventListener('click', () => saveData('stop'));
+        
+        // Form completion check listeners
+        document.querySelectorAll('#start-production-view input, #start-production-view select, #start-production-view textarea').forEach(el => el.addEventListener('input', checkFormCompletion));
+        document.querySelectorAll('#stop-production-view input, #stop-production-view select, #stop-production-view textarea').forEach(el => el.addEventListener('input', checkFormCompletion));
+        
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchEmployees();
+        });
+    </script>
+</body>
+</html>
